@@ -1,0 +1,36 @@
+name: Build spawn-fcgi (Windows)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup MSYS2 (MINGW64) and install toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >
+            mingw-w64-x86_64-toolchain
+            mingw-w64-x86_64-pkg-config
+
+      - name: Build spawn-fcgi with mingw-w64
+        shell: bash
+        run: |
+          export PATH="/c/msys64/mingw64/bin:$PATH"
+          echo "gcc version:"
+          x86_64-w64-mingw32-gcc --version
+          # 编译你的 spawn-fcgi.c（确保文件 spawn-fcgi.c 在仓库根目录）
+          x86_64-w64-mingw32-gcc -static -O2 -s -o spawn-fcgi.exe spawn-fcgi.c -lws2_32
+          ls -l spawn-fcgi.exe || true
+
+      - name: Upload spawn-fcgi.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: spawn-fcgi-windows
+          path: spawn-fcgi.exe
